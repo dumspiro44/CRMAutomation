@@ -21,6 +21,15 @@ export const workHours = pgTable("work_hours", {
   comment: text("comment").notNull().default(""),
 });
 
+// Password reset tokens table
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: text("created_at").notNull().default(sql`now()`),
+});
+
 // User schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true }).extend({
   username: z.string()
