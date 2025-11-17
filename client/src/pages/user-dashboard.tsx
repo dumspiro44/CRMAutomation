@@ -5,6 +5,8 @@ import { addMonths, startOfMonth } from "date-fns";
 import Header from "@/components/header";
 import MonthlyHoursTable from "@/components/monthly-hours-table";
 import AddHoursForm from "@/components/add-hours-form";
+import MonthlySummary from "@/components/monthly-summary";
+import HoursChart from "@/components/hours-chart";
 import Footer from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import type { User, WorkHours } from "@shared/schema";
@@ -101,29 +103,35 @@ export default function UserDashboard({ user, onLogout }: UserDashboardProps) {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            {isLoading ? (
-              <div className="border rounded-md p-12 text-center text-muted-foreground">
-                Loading work hours...
+        {isLoading ? (
+          <div className="border rounded-md p-12 text-center text-muted-foreground">
+            Loading work hours...
+          </div>
+        ) : (
+          <>
+            <MonthlySummary workHours={workHours} currentMonth={currentMonth} />
+
+            <div className="grid lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 space-y-6">
+                <MonthlyHoursTable
+                  workHours={workHours}
+                  currentMonth={currentMonth}
+                  onMonthChange={handleMonthChange}
+                  onUpdateEntry={handleUpdateEntry}
+                  isEditable={true}
+                />
+                
+                <HoursChart workHours={workHours} currentMonth={currentMonth} />
               </div>
-            ) : (
-              <MonthlyHoursTable
-                workHours={workHours}
-                currentMonth={currentMonth}
-                onMonthChange={handleMonthChange}
-                onUpdateEntry={handleUpdateEntry}
-                isEditable={true}
-              />
-            )}
-          </div>
-          <div>
-            <AddHoursForm
-              onSubmit={handleAddEntry}
-              isPending={addHoursMutation.isPending}
-            />
-          </div>
-        </div>
+              <div>
+                <AddHoursForm
+                  onSubmit={handleAddEntry}
+                  isPending={addHoursMutation.isPending}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </main>
       <Footer />
     </div>
