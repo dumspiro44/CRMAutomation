@@ -14,6 +14,8 @@ import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Header from "@/components/header";
 import MonthlyHoursTable from "@/components/monthly-hours-table";
+import MonthlySummary from "@/components/monthly-summary";
+import HoursChart from "@/components/hours-chart";
 import Footer from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -223,6 +225,8 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
           <p className="text-muted-foreground">Manage user details and view work hours</p>
         </div>
 
+        <MonthlySummary workHours={workHours} currentMonth={currentMonth} />
+
         <div className="space-y-6">
           <MonthlyHoursTable
             workHours={workHours}
@@ -230,6 +234,8 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
             onMonthChange={handleMonthChange}
             isEditable={false}
           />
+
+          <HoursChart workHours={workHours} currentMonth={currentMonth} />
 
           <Separator />
 
