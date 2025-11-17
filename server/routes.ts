@@ -118,7 +118,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         month = new Date();
       }
 
+      console.log("Fetching work hours for userId:", user.id, "month:", month);
       const workHours = await storage.getWorkHoursByUserId(user.id, month);
+      console.log("Found work hours:", workHours);
       res.json(workHours);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to fetch work hours" });
@@ -133,9 +135,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: user.id,
       });
 
+      console.log("Creating work hours entry:", data);
       const workHours = await storage.createWorkHours(data);
+      console.log("Created work hours entry:", workHours);
       res.json(workHours);
     } catch (error: any) {
+      console.error("Error creating work hours:", error);
       res.status(400).json({ message: error.message || "Failed to create work hours entry" });
     }
   });

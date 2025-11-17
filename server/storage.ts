@@ -96,16 +96,21 @@ export class MemStorage implements IStorage {
       (wh) => wh.userId === userId
     );
 
+    console.log("All entries for user:", entries);
+
     if (month) {
       const year = month.getFullYear();
       const monthNum = month.getMonth();
+      console.log("Filtering by year:", year, "month:", monthNum);
       
       entries = entries.filter((wh) => {
         const entryDate = new Date(wh.date);
+        console.log("Entry date:", wh.date, "parsed:", entryDate, "year:", entryDate.getFullYear(), "month:", entryDate.getMonth());
         return entryDate.getFullYear() === year && entryDate.getMonth() === monthNum;
       });
     }
 
+    console.log("Filtered entries:", entries);
     return entries.sort((a, b) => a.date.localeCompare(b.date));
   }
 
