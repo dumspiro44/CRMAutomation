@@ -157,6 +157,27 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
     },
   });
 
+  const updateHoursMutation = useMutation({
+    mutationFn: async ({ id, hours, comment }: { id: string; hours: number; comment: string }) => {
+      const response = await apiRequest("PATCH", `/api/admin/hours/${id}`, { hours, comment });
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users", userId, "hours"] });
+      toast({
+        title: "Success",
+        description: "Work hours entry updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update work hours entry",
+        variant: "destructive",
+      });
+    },
+  });
+
   const deleteUserMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("DELETE", "/api/admin/users", { userId, adminPassword: deletePassword });
@@ -184,6 +205,10 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
       const newDate = addMonths(prev, delta);
       return new Date(Date.UTC(newDate.getFullYear(), newDate.getMonth(), 1));
     });
+  };
+
+  const handleUpdateEntry = async (id: string, hours: number, comment: string) => {
+    await updateHoursMutation.mutateAsync({ id, hours, comment });
   };
 
   const handleDeleteUser = async () => {
@@ -232,7 +257,8 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
             workHours={workHours}
             currentMonth={currentMonth}
             onMonthChange={handleMonthChange}
-            isEditable={false}
+            onUpdateEntry={handleUpdateEntry}
+            isEditable={true}
           />
 
           <HoursChart workHours={workHours} currentMonth={currentMonth} />
