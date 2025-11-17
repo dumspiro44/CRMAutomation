@@ -77,7 +77,11 @@ function AuthenticatedApp() {
   });
 
   const handleLogin = async (username: string, password: string, email: string | undefined, isRegistering: boolean) => {
-    await loginMutation.mutateAsync({ username, password, email, isRegistering });
+    try {
+      await loginMutation.mutateAsync({ username, password, email, isRegistering });
+    } catch (error) {
+      // Error handled by onError callback in mutation
+    }
   };
 
   const handleLogout = () => {
