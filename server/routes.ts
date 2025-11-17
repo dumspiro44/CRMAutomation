@@ -1,15 +1,313 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
+import session from "express-session";
 import { storage } from "./storage";
+import { 
+  loginSchema, 
+  insertUserSchema, 
+  insertWorkHoursSchema, 
+  updateWorkHoursSchema,
+  updateUsernameSchema,
+  updateUserPasswordSchema,
+  deleteUserSchema,
+  type User 
+} from "@shared/schema";
+import { startOfMonth, endOfMonth } from "date-fns";
+
+declare module "express-session" {
+  interface SessionData {
+    userId?: string;
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Session middleware
+  app.use(
+    session({
+      secret: process.env.SESSION_SECRET || "crm-secret-key-change-in-production",
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      },
+    })
+  );
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Auth middleware
+  const requireAuth = async (req: Request, res: Response, next: Function) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    const user = await storage.getUser(req.session.userId);
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    (req as any).user = user;
+    next();
+  };
+
+  const requireAdmin = async (req: Request, res: Response, next: Function) => {
+    const user = (req as any).user as User;
+    if (user.role !== "admin") {
+      return res.status(403).json({ message: "Forbidden: Admin access required" });
+    }
+    next();
+  };
+
+  // Authentication routes
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      const data = insertUserSchema.parse(req.body);
+      
+      // Check if username already exists
+      const existing = await storage.getUserByUsername(data.username);
+      if (existing) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const user = await storage.createUser(data);
+      req.session.userId = user.id;
+      
+      res.json({ user, isRegistering: true });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const data = loginSchema.parse(req.body);
+      
+      const user = await storage.getUserByUsername(data.username);
+      if (!user || user.password !== data.password) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      req.session.userId = user.id;
+      res.json({ user, isRegistering: false });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", requireAuth, async (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/me", requireAuth, async (req: Request, res: Response) => {
+    res.json((req as any).user);
+  });
+
+  // Work hours routes
+  app.get("/api/hours", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const user = (req as any).user as User;
+      const monthParam = req.query.month as string | undefined;
+      
+      let month: Date | undefined;
+      if (monthParam) {
+        month = new Date(monthParam);
+      } else {
+        month = new Date();
+      }
+
+      const workHours = await storage.getWorkHoursByUserId(user.id, month);
+      res.json(workHours);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch work hours" });
+    }
+  });
+
+  app.post("/api/hours", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const user = (req as any).user as User;
+      const data = insertWorkHoursSchema.parse({
+        ...req.body,
+        userId: user.id,
+      });
+
+      const workHours = await storage.createWorkHours(data);
+      res.json(workHours);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to create work hours entry" });
+    }
+  });
+
+  app.patch("/api/hours/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const user = (req as any).user as User;
+      const data = updateWorkHoursSchema.parse(req.body);
+
+      // Verify ownership
+      const entry = await storage.getWorkHoursById(id);
+      if (!entry) {
+        return res.status(404).json({ message: "Work hours entry not found" });
+      }
+      if (entry.userId !== user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const updated = await storage.updateWorkHours(id, data.hours, data.comment);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to update work hours entry" });
+    }
+  });
+
+  // Admin routes
+  app.get("/api/admin/users", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers("admin");
+      
+      // Calculate monthly hours for each user
+      const now = new Date();
+      const usersWithStats = await Promise.all(
+        users.map(async (user) => {
+          const hours = await storage.getWorkHoursByUserId(user.id, now);
+          const monthlyHours = hours.reduce((sum, entry) => sum + entry.hours, 0);
+          return {
+            ...user,
+            monthlyHours,
+          };
+        })
+      );
+
+      res.json(usersWithStats);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/users/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const user = await storage.getUser(id);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch user" });
+    }
+  });
+
+  app.get("/api/admin/users/:id/hours", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const monthParam = req.query.month as string | undefined;
+      
+      let month: Date | undefined;
+      if (monthParam) {
+        month = new Date(monthParam);
+      } else {
+        month = new Date();
+      }
+
+      const workHours = await storage.getWorkHoursByUserId(id, month);
+      res.json(workHours);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to fetch work hours" });
+    }
+  });
+
+  app.patch("/api/admin/users/username", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const admin = (req as any).user as User;
+      const data = updateUsernameSchema.parse(req.body);
+
+      // Re-fetch admin to ensure we have latest data
+      const currentAdmin = await storage.getUser(admin.id);
+      if (!currentAdmin) {
+        return res.status(401).json({ message: "Admin user not found" });
+      }
+
+      // Verify admin password
+      if (currentAdmin.password !== data.adminPassword) {
+        return res.status(401).json({ message: "Invalid admin password" });
+      }
+
+      // Check if new username already exists
+      const existing = await storage.getUserByUsername(data.newUsername);
+      if (existing && existing.id !== data.userId) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const updated = await storage.updateUserUsername(data.userId, data.newUsername);
+      if (!updated) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to update username" });
+    }
+  });
+
+  app.patch("/api/admin/users/password", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const admin = (req as any).user as User;
+      const data = updateUserPasswordSchema.parse(req.body);
+
+      // Re-fetch admin to ensure we have latest data
+      const currentAdmin = await storage.getUser(admin.id);
+      if (!currentAdmin) {
+        return res.status(401).json({ message: "Admin user not found" });
+      }
+
+      // Verify admin password
+      if (currentAdmin.password !== data.adminPassword) {
+        return res.status(401).json({ message: "Invalid admin password" });
+      }
+
+      const updated = await storage.updateUserPassword(data.userId, data.newPassword);
+      if (!updated) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to update password" });
+    }
+  });
+
+  app.delete("/api/admin/users", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const admin = (req as any).user as User;
+      const data = deleteUserSchema.parse(req.body);
+
+      // Re-fetch admin to ensure we have latest data
+      const currentAdmin = await storage.getUser(admin.id);
+      if (!currentAdmin) {
+        return res.status(401).json({ message: "Admin user not found" });
+      }
+
+      // Verify admin password
+      if (currentAdmin.password !== data.adminPassword) {
+        return res.status(401).json({ message: "Invalid admin password" });
+      }
+
+      // Delete user's work hours first
+      await storage.deleteWorkHoursByUserId(data.userId);
+      
+      // Delete user
+      await storage.deleteUser(data.userId);
+
+      res.json({ message: "User deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to delete user" });
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }

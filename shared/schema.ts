@@ -1,18 +1,59 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Users table with role field
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// Work hours entries table
+export const workHours = pgTable("work_hours", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  hours: integer("hours").notNull(),
+  comment: text("comment").notNull().default(""),
+});
+
+// User schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Work hours schemas
+export const insertWorkHoursSchema = createInsertSchema(workHours).omit({ id: true });
+export const updateWorkHoursSchema = z.object({
+  hours: z.number().min(0, "Hours must be positive").max(24, "Hours cannot exceed 24"),
+  comment: z.string().default(""),
+});
+
+export type InsertWorkHours = z.infer<typeof insertWorkHoursSchema>;
+export type WorkHours = typeof workHours.$inferSelect;
+
+// Admin action schemas
+export const updateUsernameSchema = z.object({
+  userId: z.string(),
+  newUsername: z.string().min(1, "Username is required"),
+  adminPassword: z.string().min(1, "Admin password is required"),
+});
+
+export const updateUserPasswordSchema = z.object({
+  userId: z.string(),
+  newPassword: z.string().min(1, "New password is required"),
+  adminPassword: z.string().min(1, "Admin password is required"),
+});
+
+export const deleteUserSchema = z.object({
+  userId: z.string(),
+  adminPassword: z.string().min(1, "Admin password is required"),
+});
