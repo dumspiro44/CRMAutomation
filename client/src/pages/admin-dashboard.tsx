@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-import { Users, Eye } from "lucide-react";
+import { Users, Eye, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { startOfMonth, endOfMonth, format } from "date-fns";
 import type { User, WorkHours } from "@shared/schema";
 
@@ -19,14 +20,31 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
+type SortOrder = "asc" | "desc" | null;
+
 export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) {
   const [, setLocation] = useLocation();
+  const [sortOrder, setSortOrder] = useState<SortOrder>(null);
 
   const { data: users = [], isLoading } = useQuery<UserWithStats[]>({
     queryKey: ["/api/admin/users"],
   });
 
   const currentMonth = format(new Date(), "MMMM yyyy");
+
+  const handleSortByHours = () => {
+    if (sortOrder === null || sortOrder === "desc") {
+      setSortOrder("asc");
+    } else {
+      setSortOrder("desc");
+    }
+  };
+
+  const sortedUsers = [...users].sort((a, b) => {
+    if (sortOrder === null) return 0;
+    if (sortOrder === "asc") return a.monthlyHours - b.monthlyHours;
+    return b.monthlyHours - a.monthlyHours;
+  });
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -74,12 +92,25 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                       <TableHead>Username</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Password</TableHead>
-                      <TableHead className="text-right">Monthly Hours</TableHead>
+                      <TableHead className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-0 hover:bg-transparent"
+                          onClick={handleSortByHours}
+                          data-testid="button-sort-hours"
+                        >
+                          Monthly Hours
+                          {sortOrder === null && <ArrowUpDown className="ml-2 h-4 w-4" />}
+                          {sortOrder === "asc" && <ArrowUp className="ml-2 h-4 w-4" />}
+                          {sortOrder === "desc" && <ArrowDown className="ml-2 h-4 w-4" />}
+                        </Button>
+                      </TableHead>
                       <TableHead className="w-32 text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((u) => (
+                    {sortedUsers.map((u) => (
                       <TableRow key={u.id} data-testid={`row-user-${u.id}`}>
                         <TableCell className="font-medium" data-testid={`text-username-${u.id}`}>
                           {u.username}
