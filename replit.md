@@ -2,13 +2,14 @@
 
 ## Overview
 
-A comprehensive CRM work hours tracking system with distinct user and admin roles. Users track daily work hours with a monthly table view, inline editing, and month navigation. Admins view all users, access detailed user reports, and manage user credentials (username/password changes) with admin password confirmation.
+A comprehensive CRM work hours tracking system with distinct user and admin roles. Users track daily work hours (supporting decimal values, max 12 hours per day) with a monthly table view, inline editing, and month navigation. System includes email field for non-admin users with format validation, uniqueness check, and password recovery functionality. Admins view all users with emails, access detailed user reports, and manage user credentials (username/email/password changes) with admin password confirmation.
 
-Built as a full-stack web application with React frontend and Express backend, using in-memory storage for rapid prototyping. Features Material Design + Linear-inspired UI following design_guidelines.md specifications.
+Built as a full-stack web application with React frontend and Express backend, using PostgreSQL database for persistent data storage. Features Material Design + Linear-inspired UI following design_guidelines.md specifications.
 
 **Default Admin Account**:
 - Username: `admin`
 - Password: `admin`
+- Email: `null`
 - Created automatically on server startup
 
 ## User Preferences
@@ -21,7 +22,7 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript using Vite as the build tool
 
-**Routing**: Wouter for client-side routing with path-based navigation (`/`, `/admin`, `/admin/users/:id`)
+**Routing**: Wouter for client-side routing with path-based navigation (`/`, `/login`, `/forgot-password`, `/reset-password`, `/admin`, `/admin/users/:id`)
 
 **State Management**: TanStack Query (React Query) for server state management with optimistic updates and automatic cache invalidation
 
@@ -57,23 +58,26 @@ Preferred communication style: Simple, everyday language.
 
 **Authentication Pattern**:
 - Login/registration endpoints (`/api/auth/login`, `/api/auth/register`)
+- Password recovery endpoints (`/api/auth/forgot-password`, `/api/auth/reset-password`)
 - Auth middleware (`requireAuth`) protects all resource endpoints
 - Current user endpoint (`/api/auth/me`) for session validation
 - Logout endpoint (`/api/auth/logout`)
 
 **Data Layer**: Storage abstraction pattern with `IStorage` interface
-- **Current implementation**: In-memory storage (`MemStorage`) for rapid prototyping
+- **Current implementation**: PostgreSQL database (`DBStorage`) using Drizzle ORM for persistent data storage
 - Default admin user created automatically on startup
-- Data persists only during server runtime (resets on restart)
-- Designed for easy migration to PostgreSQL when needed
+- Data persists across server restarts
+- Alternative in-memory storage (`MemStorage`) available for testing/development
 
 **API Endpoints**:
 
 Authentication:
-- `POST /api/auth/register` - Register new user with { username, password } (role defaults to "user")
+- `POST /api/auth/register` - Register new user with { username, password, email } (role defaults to "user", email required for non-admin)
 - `POST /api/auth/login` - Login with { username, password }
 - `POST /api/auth/logout` - Logout and destroy session
 - `GET /api/auth/me` - Get current logged-in user
+- `POST /api/auth/forgot-password` - Request password reset with { email }
+- `POST /api/auth/reset-password` - Reset password with { token, newPassword }
 
 User Work Hours:
 - `GET /api/hours?month=YYYY-MM-DD` - Get current user's work hours for specified month
@@ -81,10 +85,11 @@ User Work Hours:
 - `PATCH /api/hours/:id` - Update work hour entry with { hours, comment }
 
 Admin User Management:
-- `GET /api/admin/users` - Get all non-admin users with monthly hours sum
+- `GET /api/admin/users` - Get all non-admin users with monthly hours sum and emails
 - `GET /api/admin/users/:id` - Get specific user details
 - `GET /api/admin/users/:id/hours?month=YYYY-MM-DD` - Get user's work hours for month
 - `PATCH /api/admin/users/username` - Update username with { userId, newUsername, adminPassword }
+- `PATCH /api/admin/users/email` - Update email with { userId, newEmail, adminPassword }
 - `PATCH /api/admin/users/password` - Update password with { userId, newPassword, adminPassword }
 - `DELETE /api/admin/users` - Delete user with { userId, adminPassword } in body
 
@@ -98,8 +103,9 @@ Admin User Management:
 
 1. **Users**:
    - `id`: String UUID (auto-generated)
-   - `username`: Unique string (minimum 3 characters required)
+   - `username`: Unique string (minimum 3 characters, Latin letters/numbers/underscore only)
    - `password`: **Plaintext string** (per requirements - admin must view/manage passwords)
+   - `email`: Nullable string (unique when not null, required for non-admin users during registration)
    - `role`: 'user' | 'admin' (default: 'user')
 
 2. **Work Hours**:
@@ -108,6 +114,13 @@ Admin User Management:
    - `date`: ISO date string (YYYY-MM-DD)
    - `hours`: Number (maximum 12 hours per day, supports decimal values via z.coerce.number())
    - `comment`: String (notes/description)
+
+3. **Password Reset Tokens**:
+   - `id`: String UUID (auto-generated)
+   - `userId`: Foreign key to users
+   - `token`: String UUID (unique reset token)
+   - `expiresAt`: ISO timestamp (1 hour from creation)
+   - `createdAt`: ISO timestamp
 
 **Schema Validation**: Drizzle-Zod for runtime validation of insert/update operations
 
@@ -120,13 +133,17 @@ Admin User Management:
 **Role-Based Access Control**:
 - Two roles: 'user' and 'admin'
 - Users can only access their own work hours
-- Admins can view all users and their work hours
-- Admins can modify any user's username, password, or delete accounts (requires admin password confirmation)
+- Users can reset their password via email if they have an email address on file
+- Admins can view all users with emails and their work hours
+- Admins can modify any user's username, email, password, or delete accounts (requires admin password confirmation)
+- Admin accounts cannot use password recovery (admin password reset must be done manually)
 
 **Security Notes**:
 - **Plaintext passwords**: Stored as plaintext per requirements (admin dashboard displays user passwords)
+- **Password recovery**: Time-limited reset tokens (1 hour expiration), single-use, stored in database
+- **Email validation**: Format validation, uniqueness check on registration and admin updates
 - Session secrets: Configurable via `SESSION_SECRET` environment variable
-- Admin operations: Require admin password confirmation for username/password changes and user deletion
+- Admin operations: Require admin password confirmation for username/email/password changes and user deletion
 - Session-based auth: HTTP-only cookies with 24-hour lifetime
 
 ### Development Environment
@@ -180,26 +197,45 @@ Admin User Management:
 ## Recent Changes
 
 **November 17, 2025 (Latest)**:
+- Migrated from in-memory storage to PostgreSQL database with successful schema migration
+- Added email field to users table (nullable, required for non-admin users during registration)
+- Implemented comprehensive email validation: format check (regex), uniqueness verification on both client and server
+- Created password recovery system: passwordResetTokens table, token generation/validation logic
+- Built password recovery UI: forgot-password page and reset-password page with proper routing
+- Added API endpoints: /api/auth/forgot-password and /api/auth/reset-password
+- Updated registration form to include conditional email field with validation
+- Replaced MemStorage with DBStorage class using Drizzle ORM for persistent data storage
+- Updated admin dashboard to display user emails in users table
+- Added admin functionality to edit user emails with admin password confirmation
+- Comprehensive end-to-end testing confirms all features working correctly
+- **Note**: Password reset emails currently logged to console in development (email service integration pending)
+
+**November 17, 2025 (Previous)**:
 - Enhanced user experience with password visibility toggles (PasswordInput component with eye/eye-off icons)
 - Integrated custom logo branding (attached_assets/582d39e3-202c-43b1-8c57-e1d14c326078_1763370494082.jfif) on all pages
 - Added contextual help dialog (HelpDialog component) accessible from all pages via top-right help icon
 - Implemented copyright footer with link to https://t.me/Dumspiro44 on all pages
-- Updated validation rules: username minimum 3 characters, work hours maximum 12 per day
+- Updated validation rules: username minimum 3 characters (Latin letters/numbers/underscore only), work hours maximum 12 per day
 - Changed hours field to support decimal values with z.coerce.number() for consistent validation
 - Ensured accessibility: password toggle is keyboard accessible, help dialogs properly labeled
-- Comprehensive end-to-end testing confirms all features working correctly
-
-**November 17, 2025 (Previous)**:
 - Fixed critical integration bugs: JSON parsing in apiRequest calls and query parameter handling for monthly filtering
-- Implemented default admin user (username: "admin", password: "admin") initialized on server startup
-- All core functionality tested and passing: user flows, admin flows, inline editing, month navigation, and user management
+- Implemented default admin user (username: "admin", password: "admin", email: null) initialized on server startup
 
 ## Environment Configuration
 
-**Current Setup**: In-memory storage (no database required)
+**Current Setup**: PostgreSQL database for persistent storage
 
 **Environment Variables**:
+- `DATABASE_URL`: PostgreSQL connection string (required for database connectivity)
 - `SESSION_SECRET`: Session encryption key (optional, has default)
 - `NODE_ENV`: 'development' or 'production'
+- `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`: Individual PostgreSQL connection parameters (auto-configured by Replit)
 
-**Future Migration**: Schema designed for easy PostgreSQL migration using Drizzle ORM when persistence is needed
+**Database Management**:
+- Schema migrations: `npm run db:push` (or `npm run db:push --force` for data-loss scenarios)
+- Never manually write SQL migrations - use Drizzle Kit for schema synchronization
+
+**Email Integration** (Pending):
+- Password reset emails currently logged to console in development
+- Production deployment requires email service integration (SendGrid, Resend, or similar)
+- Reset links automatically use application URL from environment
