@@ -39,6 +39,10 @@ Preferred communication style: Simple, everyday language.
 - Monthly navigation for viewing historical work hours
 - Toast notifications for user feedback
 - Responsive design with mobile breakpoint at 768px
+- Password visibility toggle in all password input fields
+- Custom logo branding across all pages
+- Contextual help dialog accessible from all pages
+- Copyright footer with external link on all pages
 
 ### Backend Architecture
 
@@ -94,7 +98,7 @@ Admin User Management:
 
 1. **Users**:
    - `id`: String UUID (auto-generated)
-   - `username`: Unique string
+   - `username`: Unique string (minimum 3 characters required)
    - `password`: **Plaintext string** (per requirements - admin must view/manage passwords)
    - `role`: 'user' | 'admin' (default: 'user')
 
@@ -102,7 +106,7 @@ Admin User Management:
    - `id`: String UUID (auto-generated)
    - `userId`: Foreign key to users
    - `date`: ISO date string (YYYY-MM-DD)
-   - `hours`: Number (hours worked)
+   - `hours`: Number (maximum 12 hours per day, supports decimal values via z.coerce.number())
    - `comment`: String (notes/description)
 
 **Schema Validation**: Drizzle-Zod for runtime validation of insert/update operations
@@ -175,11 +179,20 @@ Admin User Management:
 
 ## Recent Changes
 
-**November 17, 2025**:
+**November 17, 2025 (Latest)**:
+- Enhanced user experience with password visibility toggles (PasswordInput component with eye/eye-off icons)
+- Integrated custom logo branding (attached_assets/582d39e3-202c-43b1-8c57-e1d14c326078_1763370494082.jfif) on all pages
+- Added contextual help dialog (HelpDialog component) accessible from all pages via top-right help icon
+- Implemented copyright footer with link to https://t.me/Dumspiro44 on all pages
+- Updated validation rules: username minimum 3 characters, work hours maximum 12 per day
+- Changed hours field to support decimal values with z.coerce.number() for consistent validation
+- Ensured accessibility: password toggle is keyboard accessible, help dialogs properly labeled
+- Comprehensive end-to-end testing confirms all features working correctly
+
+**November 17, 2025 (Previous)**:
 - Fixed critical integration bugs: JSON parsing in apiRequest calls and query parameter handling for monthly filtering
 - Implemented default admin user (username: "admin", password: "admin") initialized on server startup
 - All core functionality tested and passing: user flows, admin flows, inline editing, month navigation, and user management
-- Comprehensive end-to-end test coverage verifying registration, login, work hours tracking, inline editing, admin user management, and credential updates
 
 ## Environment Configuration
 
