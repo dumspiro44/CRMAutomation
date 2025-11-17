@@ -42,7 +42,7 @@ export default function AddHoursForm({ onSubmit, isPending }: AddHoursFormProps)
     <Card>
       <CardHeader>
         <CardTitle>Add New Entry</CardTitle>
-        <CardDescription>Record your work hours for today</CardDescription>
+        <CardDescription>Select a date and record your work hours</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -56,7 +56,6 @@ export default function AddHoursForm({ onSubmit, isPending }: AddHoursFormProps)
                   <FormControl>
                     <Input 
                       type="date" 
-                      disabled
                       data-testid="input-date"
                       {...field} 
                     />
