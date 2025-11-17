@@ -197,6 +197,15 @@ Admin User Management:
 ## Recent Changes
 
 **November 17, 2025 (Latest)**:
+- **Fixed login error handling**: Added try-catch wrapper in handleLogin to prevent unhandled promise rejections when login fails
+- **Enhanced admin monitoring**: Added MonthlySummary and HoursChart components to admin user detail page
+  - Admins now see total hours, average per day, and progress percentage for each user
+  - Daily hours chart with 6-hour baseline norm visualization using Recharts
+  - Components fully reused from user dashboard for consistency
+- Comprehensive end-to-end testing confirms admin can view user statistics and charts correctly
+- Toast notifications properly display login errors without console warnings
+
+**November 17, 2025 (Earlier)**:
 - Migrated from in-memory storage to PostgreSQL database with successful schema migration
 - Added email field to users table (nullable, required for non-admin users during registration)
 - Implemented comprehensive email validation: format check (regex), uniqueness verification on both client and server
@@ -207,7 +216,6 @@ Admin User Management:
 - Replaced MemStorage with DBStorage class using Drizzle ORM for persistent data storage
 - Updated admin dashboard to display user emails in users table
 - Added admin functionality to edit user emails with admin password confirmation
-- Comprehensive end-to-end testing confirms all features working correctly
 - **Note**: Password reset emails currently logged to console in development (email service integration pending)
 
 **November 17, 2025 (Previous)**:
