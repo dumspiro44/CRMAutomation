@@ -197,12 +197,23 @@ Admin User Management:
 ## Recent Changes
 
 **November 17, 2025 (Latest)**:
+- **Added admin sorting functionality**: User Management page now supports sorting by monthly hours
+  - Click "Monthly Hours" column header to toggle between ascending/descending order
+  - Visual indicators (ArrowUpDown, ArrowUp, ArrowDown icons) show current sort state
+- **Added admin work hours editing**: Admins can now edit any user's work hours entries
+  - New API endpoint: PATCH /api/admin/hours/:id with requireAdmin middleware
+  - MonthlyHoursTable on admin user detail page now editable (isEditable={true})
+  - Inline editing with save/cancel controls
+  - Success/error toast notifications for edit operations
+- Comprehensive end-to-end testing confirms sorting and editing work correctly
+- All changes follow existing code patterns and security requirements
+
+**November 17, 2025 (Earlier)**:
 - **Fixed login error handling**: Added try-catch wrapper in handleLogin to prevent unhandled promise rejections when login fails
 - **Enhanced admin monitoring**: Added MonthlySummary and HoursChart components to admin user detail page
   - Admins now see total hours, average per day, and progress percentage for each user
   - Daily hours chart with 6-hour baseline norm visualization using Recharts
   - Components fully reused from user dashboard for consistency
-- Comprehensive end-to-end testing confirms admin can view user statistics and charts correctly
 - Toast notifications properly display login errors without console warnings
 
 **November 17, 2025 (Earlier)**:
