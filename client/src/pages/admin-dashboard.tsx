@@ -72,6 +72,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                   <TableHeader>
                     <TableRow>
                       <TableHead>Username</TableHead>
+                      <TableHead>Email</TableHead>
                       <TableHead>Password</TableHead>
                       <TableHead className="text-right">Monthly Hours</TableHead>
                       <TableHead className="w-32 text-right">Actions</TableHead>
@@ -82,6 +83,9 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                       <TableRow key={u.id} data-testid={`row-user-${u.id}`}>
                         <TableCell className="font-medium" data-testid={`text-username-${u.id}`}>
                           {u.username}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground" data-testid={`text-email-${u.id}`}>
+                          {u.email || "-"}
                         </TableCell>
                         <TableCell className="font-mono text-sm" data-testid={`text-password-${u.id}`}>
                           {u.password}
