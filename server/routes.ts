@@ -403,6 +403,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/admin/hours/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const data = updateWorkHoursSchema.parse(req.body);
+
+      const entry = await storage.getWorkHoursById(id);
+      if (!entry) {
+        return res.status(404).json({ message: "Work hours entry not found" });
+      }
+
+      const updated = await storage.updateWorkHours(id, data.hours, data.comment);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to update work hours entry" });
+    }
+  });
+
   app.delete("/api/admin/users", requireAuth, requireAdmin, async (req: Request, res: Response) => {
     try {
       const admin = (req as any).user as User;
