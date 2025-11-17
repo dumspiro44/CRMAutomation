@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,7 @@ interface LoginPageProps {
 
 export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
   const [isRegistering, setIsRegistering] = useState(false);
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [, setLocation] = useLocation();
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(isRegistering ? registerUserSchema : loginSchema),
@@ -136,7 +137,7 @@ export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
                       type="button"
                       variant="ghost"
                       className="px-0 text-sm h-auto"
-                      onClick={() => setShowForgotPassword(true)}
+                      onClick={() => setLocation("/forgot-password")}
                       data-testid="link-forgot-password"
                     >
                       Forgot password?

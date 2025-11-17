@@ -7,6 +7,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import LoginPage from "@/pages/login";
+import ForgotPasswordPage from "@/pages/forgot-password";
+import ResetPasswordPage from "@/pages/reset-password";
 import UserDashboard from "@/pages/user-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 import AdminUserDetail from "@/pages/admin-user-detail";
@@ -92,10 +94,13 @@ function AuthenticatedApp() {
 
   if (!user) {
     return (
-      <LoginPage 
-        onLogin={handleLogin} 
-        isLoading={loginMutation.isPending} 
-      />
+      <Switch>
+        <Route path="/forgot-password" component={() => <ForgotPasswordPage onBack={() => setLocation("/login")} />} />
+        <Route path="/reset-password" component={ResetPasswordPage} />
+        <Route path="/login" component={() => <LoginPage onLogin={handleLogin} isLoading={loginMutation.isPending} />} />
+        <Route path="/" component={() => <LoginPage onLogin={handleLogin} isLoading={loginMutation.isPending} />} />
+        <Route component={NotFound} />
+      </Switch>
     );
   }
 

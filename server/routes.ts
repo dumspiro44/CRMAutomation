@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import session from "express-session";
+import { randomUUID } from "crypto";
 import { storage } from "./storage";
 import { 
   loginSchema, 
@@ -115,6 +116,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/me", requireAuth, async (req: Request, res: Response) => {
     res.json((req as any).user);
+  });
+
+  // Password recovery routes
+  app.post("/api/auth/forgot-password", async (req: Request, res: Response) => {
+    try {
+      const data = forgotPasswordSchema.parse(req.body);
+      
+      // Find user by email
+      const user = await storage.getUserByEmail(data.email);
+      if (!user) {
+        // Don't reveal that email doesn't exist for security
+        return res.json({ message: "If an account with that email exists, a password reset link has been sent." });
+      }
+
+      // Don't allow password reset for admin
+      if (user.role === "admin") {
+        return res.status(403).json({ message: "Admin accounts cannot reset password via email." });
+      }
+
+      // Generate reset token (random UUID)
+      const resetToken = randomUUID();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour from now
+
+      // Save token to database
+      await storage.createPasswordResetToken(user.id, resetToken, expiresAt);
+
+      // TODO: Send email with reset link
+      // For now, just log the token (in production, this would send an email)
+      console.log(`Password reset token for ${user.email}: ${resetToken}`);
+      console.log(`Reset link: ${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.replit.dev` : 'http://localhost:5000'}/reset-password?token=${resetToken}`);
+
+      res.json({ message: "If an account with that email exists, a password reset link has been sent." });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Password reset request failed" });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req: Request, res: Response) => {
+    try {
+      const data = resetPasswordSchema.parse(req.body);
+      
+      // Find and validate token
+      const resetToken = await storage.getPasswordResetToken(data.token);
+      if (!resetToken) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Check if token is expired
+      const now = new Date().toISOString();
+      if (resetToken.expiresAt < now) {
+        await storage.deletePasswordResetToken(data.token);
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Update user password
+      await storage.updateUserPassword(resetToken.userId, data.newPassword);
+
+      // Delete used token
+      await storage.deletePasswordResetToken(data.token);
+
+      // Clean up expired tokens
+      await storage.deleteExpiredTokens();
+
+      res.json({ message: "Password successfully reset. You can now log in with your new password." });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Password reset failed" });
+    }
   });
 
   // Work hours routes
