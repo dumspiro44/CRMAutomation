@@ -22,11 +22,15 @@ export const workHours = pgTable("work_hours", {
 
 // User schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true }).extend({
-  username: z.string().min(3, "Username must be at least 3 characters"),
+  username: z.string()
+    .min(3, "Username must be at least 3 characters")
+    .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain Latin letters, numbers, and underscores"),
   password: z.string().min(1, "Password is required"),
 });
 export const loginSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
+  username: z.string()
+    .min(3, "Username must be at least 3 characters")
+    .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain Latin letters, numbers, and underscores"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -48,7 +52,9 @@ export type WorkHours = typeof workHours.$inferSelect;
 // Admin action schemas
 export const updateUsernameSchema = z.object({
   userId: z.string(),
-  newUsername: z.string().min(3, "Username must be at least 3 characters"),
+  newUsername: z.string()
+    .min(3, "Username must be at least 3 characters")
+    .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain Latin letters, numbers, and underscores"),
   adminPassword: z.string().min(1, "Admin password is required"),
 });
 
