@@ -23,9 +23,10 @@ function AuthenticatedApp() {
   });
 
   const loginMutation = useMutation({
-    mutationFn: async ({ username, password, isRegistering }: { username: string; password: string; isRegistering: boolean }) => {
+    mutationFn: async ({ username, password, email, isRegistering }: { username: string; password: string; email?: string; isRegistering: boolean }) => {
       const endpoint = isRegistering ? "/api/auth/register" : "/api/auth/login";
-      const response = await apiRequest("POST", endpoint, { username, password });
+      const body = isRegistering ? { username, password, email } : { username, password };
+      const response = await apiRequest("POST", endpoint, body);
       return await response.json();
     },
     onSuccess: (data: any) => {
@@ -73,8 +74,8 @@ function AuthenticatedApp() {
     },
   });
 
-  const handleLogin = async (username: string, password: string, isRegistering: boolean) => {
-    await loginMutation.mutateAsync({ username, password, isRegistering });
+  const handleLogin = async (username: string, password: string, email: string | undefined, isRegistering: boolean) => {
+    await loginMutation.mutateAsync({ username, password, email, isRegistering });
   };
 
   const handleLogout = () => {

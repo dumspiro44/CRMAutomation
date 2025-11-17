@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,32 +6,45 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/password-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { loginSchema } from "@shared/schema";
+import { loginSchema, registerUserSchema } from "@shared/schema";
 import { z } from "zod";
 import Footer from "@/components/footer";
 import HelpDialog from "@/components/help-dialog";
 import logoImage from "@assets/582d39e3-202c-43b1-8c57-e1d14c326078_1763370494082.jfif";
 
 type LoginFormData = z.infer<typeof loginSchema>;
+type RegisterFormData = z.infer<typeof registerUserSchema>;
 
 interface LoginPageProps {
-  onLogin: (username: string, password: string, isRegistering: boolean) => Promise<void>;
+  onLogin: (username: string, password: string, email: string | undefined, isRegistering: boolean) => Promise<void>;
   isLoading: boolean;
 }
 
 export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
   const [isRegistering, setIsRegistering] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
-  const form = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
+  const form = useForm<RegisterFormData>({
+    resolver: zodResolver(isRegistering ? registerUserSchema : loginSchema),
     defaultValues: {
       username: "",
       password: "",
+      email: "",
     },
   });
 
-  async function onSubmit(data: LoginFormData) {
-    await onLogin(data.username, data.password, isRegistering);
+  // Reset form when switching between login and register
+  useEffect(() => {
+    form.reset({
+      username: "",
+      password: "",
+      email: "",
+    });
+  }, [isRegistering]);
+
+  async function onSubmit(data: RegisterFormData) {
+    const email = isRegistering ? data.email : undefined;
+    await onLogin(data.username, data.password, email, isRegistering);
   }
 
   return (
@@ -80,6 +93,26 @@ export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
                     </FormItem>
                   )}
                 />
+                {isRegistering && (
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="email"
+                            placeholder="Enter your email" 
+                            data-testid="input-email"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="password"
@@ -97,6 +130,19 @@ export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
                     </FormItem>
                   )}
                 />
+                {!isRegistering && (
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="px-0 text-sm h-auto"
+                      onClick={() => setShowForgotPassword(true)}
+                      data-testid="link-forgot-password"
+                    >
+                      Forgot password?
+                    </Button>
+                  </div>
+                )}
                 <Button 
                   type="submit" 
                   className="w-full" 

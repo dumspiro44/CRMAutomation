@@ -4,12 +4,16 @@ import session from "express-session";
 import { storage } from "./storage";
 import { 
   loginSchema, 
+  registerUserSchema,
   insertUserSchema, 
   insertWorkHoursSchema, 
   updateWorkHoursSchema,
   updateUsernameSchema,
   updateUserPasswordSchema,
+  updateEmailSchema,
   deleteUserSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   type User 
 } from "@shared/schema";
 import { startOfMonth, endOfMonth } from "date-fns";
@@ -59,12 +63,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
-      const data = insertUserSchema.parse(req.body);
+      const data = registerUserSchema.parse(req.body);
       
       // Check if username already exists
-      const existing = await storage.getUserByUsername(data.username);
-      if (existing) {
+      const existingUsername = await storage.getUserByUsername(data.username);
+      if (existingUsername) {
         return res.status(400).json({ message: "Username already exists" });
+      }
+
+      // Check if email already exists
+      if (data.email) {
+        const existingEmail = await storage.getUserByEmail(data.email);
+        if (existingEmail) {
+          return res.status(400).json({ message: "Email already exists" });
+        }
       }
 
       const user = await storage.createUser(data);
