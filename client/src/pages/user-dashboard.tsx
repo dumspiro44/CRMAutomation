@@ -14,7 +14,10 @@ interface UserDashboardProps {
 }
 
 export default function UserDashboard({ user, onLogout }: UserDashboardProps) {
-  const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  });
   const { toast } = useToast();
 
   const { data: workHours = [], isLoading } = useQuery<WorkHours[]>({
@@ -72,7 +75,10 @@ export default function UserDashboard({ user, onLogout }: UserDashboardProps) {
   });
 
   const handleMonthChange = (delta: number) => {
-    setCurrentMonth((prev) => addMonths(prev, delta));
+    setCurrentMonth((prev) => {
+      const newDate = addMonths(prev, delta);
+      return new Date(Date.UTC(newDate.getFullYear(), newDate.getMonth(), 1));
+    });
   };
 
   const handleAddEntry = async (date: string, hours: number, comment: string) => {

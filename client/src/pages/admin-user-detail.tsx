@@ -31,7 +31,10 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
   const [, params] = useRoute("/admin/users/:id");
   const [, setLocation] = useLocation();
   const userId = params?.id || "";
-  const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  });
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const { toast } = useToast();
@@ -141,7 +144,10 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
   });
 
   const handleMonthChange = (delta: number) => {
-    setCurrentMonth((prev) => addMonths(prev, delta));
+    setCurrentMonth((prev) => {
+      const newDate = addMonths(prev, delta);
+      return new Date(Date.UTC(newDate.getFullYear(), newDate.getMonth(), 1));
+    });
   };
 
   const handleDeleteUser = async () => {
