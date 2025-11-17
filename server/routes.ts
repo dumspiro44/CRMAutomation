@@ -368,6 +368,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/admin/users/email", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const admin = (req as any).user as User;
+      const data = updateEmailSchema.parse(req.body);
+
+      // Re-fetch admin to ensure we have latest data
+      const currentAdmin = await storage.getUser(admin.id);
+      if (!currentAdmin) {
+        return res.status(401).json({ message: "Admin user not found" });
+      }
+
+      // Verify admin password
+      if (currentAdmin.password !== data.adminPassword) {
+        return res.status(401).json({ message: "Invalid admin password" });
+      }
+
+      // Check if new email already exists (if not empty/null)
+      if (data.newEmail) {
+        const existing = await storage.getUserByEmail(data.newEmail);
+        if (existing && existing.id !== data.userId) {
+          return res.status(400).json({ message: "Email already exists" });
+        }
+      }
+
+      const updated = await storage.updateUserEmail(data.userId, data.newEmail || "");
+      if (!updated) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to update email" });
+    }
+  });
+
   app.delete("/api/admin/users", requireAuth, requireAdmin, async (req: Request, res: Response) => {
     try {
       const admin = (req as any).user as User;

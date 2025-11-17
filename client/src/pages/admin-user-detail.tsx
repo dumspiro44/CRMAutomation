@@ -17,7 +17,7 @@ import MonthlyHoursTable from "@/components/monthly-hours-table";
 import Footer from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Trash2 } from "lucide-react";
-import { updateUsernameSchema, updateUserPasswordSchema } from "@shared/schema";
+import { updateUsernameSchema, updateUserPasswordSchema, updateEmailSchema } from "@shared/schema";
 import { z } from "zod";
 import type { User, WorkHours } from "@shared/schema";
 
@@ -28,6 +28,7 @@ interface AdminUserDetailProps {
 
 type UpdateUsernameFormData = z.infer<typeof updateUsernameSchema>;
 type UpdatePasswordFormData = z.infer<typeof updateUserPasswordSchema>;
+type UpdateEmailFormData = z.infer<typeof updateEmailSchema>;
 
 export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps) {
   const [, params] = useRoute("/admin/users/:id");
@@ -79,6 +80,15 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
     },
   });
 
+  const emailForm = useForm<UpdateEmailFormData>({
+    resolver: zodResolver(updateEmailSchema),
+    defaultValues: {
+      userId,
+      newEmail: "",
+      adminPassword: "",
+    },
+  });
+
   const updateUsernameMutation = useMutation({
     mutationFn: async (data: UpdateUsernameFormData) => {
       const response = await apiRequest("PATCH", "/api/admin/users/username", data);
@@ -118,6 +128,28 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
       toast({
         title: "Error",
         description: error.message || "Failed to update password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateEmailMutation = useMutation({
+    mutationFn: async (data: UpdateEmailFormData) => {
+      const response = await apiRequest("PATCH", "/api/admin/users/email", data);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      emailForm.reset({ userId, newEmail: "", adminPassword: "" });
+      toast({
+        title: "Success",
+        description: "Email updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update email",
         variant: "destructive",
       });
     },
@@ -251,6 +283,62 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
                       data-testid="button-update-username"
                     >
                       {updateUsernameMutation.isPending ? "Updating..." : "Update Username"}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Change Email</CardTitle>
+                <CardDescription>Update the user's email address</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...emailForm}>
+                  <form onSubmit={emailForm.handleSubmit((data) => updateEmailMutation.mutate(data))} className="space-y-4">
+                    <FormField
+                      control={emailForm.control}
+                      name="newEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>New Email</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="email"
+                              placeholder="Enter new email address" 
+                              data-testid="input-new-email"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={emailForm.control}
+                      name="adminPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Your Admin Password</FormLabel>
+                          <FormControl>
+                            <PasswordInput 
+                              placeholder="Confirm with your password" 
+                              data-testid="input-admin-password-email"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      disabled={updateEmailMutation.isPending}
+                      data-testid="button-update-email"
+                    >
+                      {updateEmailMutation.isPending ? "Updating..." : "Update Email"}
                     </Button>
                   </form>
                 </Form>
