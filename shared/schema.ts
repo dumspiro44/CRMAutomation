@@ -8,6 +8,7 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  email: text("email"),
   role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
 });
 
@@ -26,7 +27,14 @@ export const insertUserSchema = createInsertSchema(users).omit({ id: true }).ext
     .min(3, "Username must be at least 3 characters")
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain Latin letters, numbers, and underscores"),
   password: z.string().min(1, "Password is required"),
+  email: z.string().email("Invalid email format").optional(),
 });
+
+// Separate registration schema for regular users (email required)
+export const registerUserSchema = insertUserSchema.extend({
+  email: z.string().email("Invalid email format").min(1, "Email is required"),
+});
+
 export const loginSchema = z.object({
   username: z.string()
     .min(3, "Username must be at least 3 characters")
@@ -67,4 +75,20 @@ export const updateUserPasswordSchema = z.object({
 export const deleteUserSchema = z.object({
   userId: z.string(),
   adminPassword: z.string().min(1, "Admin password is required"),
+});
+
+export const updateEmailSchema = z.object({
+  userId: z.string(),
+  newEmail: z.string().email("Invalid email format"),
+  adminPassword: z.string().min(1, "Admin password is required"),
+});
+
+// Password recovery schemas
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Invalid email format"),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  newPassword: z.string().min(1, "New password is required"),
 });

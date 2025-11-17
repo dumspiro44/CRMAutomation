@@ -5,9 +5,11 @@ export interface IStorage {
   // User methods
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUserUsername(id: string, newUsername: string): Promise<User | undefined>;
   updateUserPassword(id: string, newPassword: string): Promise<User | undefined>;
+  updateUserEmail(id: string, newEmail: string): Promise<User | undefined>;
   deleteUser(id: string): Promise<void>;
   getAllUsers(excludeRole?: string): Promise<User[]>;
   
@@ -37,6 +39,7 @@ export class MemStorage implements IStorage {
       id: adminId,
       username: "admin",
       password: "admin",
+      email: null,
       role: "admin",
     };
     this.users.set(adminId, defaultAdmin);
@@ -53,11 +56,18 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.email === email,
+    );
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { 
       ...insertUser, 
       id,
+      email: insertUser.email ?? null,
       role: insertUser.role ?? "user"
     };
     this.users.set(id, user);
@@ -78,6 +88,15 @@ export class MemStorage implements IStorage {
     if (!user) return undefined;
     
     const updatedUser = { ...user, password: newPassword };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async updateUserEmail(id: string, newEmail: string): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (!user) return undefined;
+    
+    const updatedUser = { ...user, email: newEmail };
     this.users.set(id, updatedUser);
     return updatedUser;
   }
