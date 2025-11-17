@@ -55,7 +55,11 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      ...insertUser, 
+      id,
+      role: insertUser.role ?? "user"
+    };
     this.users.set(id, user);
     return user;
   }
@@ -96,21 +100,16 @@ export class MemStorage implements IStorage {
       (wh) => wh.userId === userId
     );
 
-    console.log("All entries for user:", entries);
-
     if (month) {
-      const year = month.getFullYear();
-      const monthNum = month.getMonth();
-      console.log("Filtering by year:", year, "month:", monthNum);
+      const year = month.getUTCFullYear();
+      const monthNum = month.getUTCMonth();
       
       entries = entries.filter((wh) => {
-        const entryDate = new Date(wh.date);
-        console.log("Entry date:", wh.date, "parsed:", entryDate, "year:", entryDate.getFullYear(), "month:", entryDate.getMonth());
-        return entryDate.getFullYear() === year && entryDate.getMonth() === monthNum;
+        const entryDate = new Date(wh.date + 'T00:00:00Z');
+        return entryDate.getUTCFullYear() === year && entryDate.getUTCMonth() === monthNum;
       });
     }
 
-    console.log("Filtered entries:", entries);
     return entries.sort((a, b) => a.date.localeCompare(b.date));
   }
 
@@ -120,7 +119,11 @@ export class MemStorage implements IStorage {
 
   async createWorkHours(insertWorkHours: InsertWorkHours): Promise<WorkHours> {
     const id = randomUUID();
-    const workHours: WorkHours = { ...insertWorkHours, id };
+    const workHours: WorkHours = { 
+      ...insertWorkHours, 
+      id,
+      comment: insertWorkHours.comment ?? ""
+    };
     this.workHours.set(id, workHours);
     return workHours;
   }
