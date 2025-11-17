@@ -13,19 +13,17 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-      <div className="relative">
+      <div className="relative flex items-center">
         <Input
           type={showPassword ? "text" : "password"}
           className={cn("pr-10", className)}
           ref={ref}
           {...props}
         />
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-8"
           onClick={() => setShowPassword(!showPassword)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-transparent focus:outline-none"
           data-testid="button-toggle-password"
           aria-label={showPassword ? "Hide password" : "Show password"}
         >
@@ -34,7 +32,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           ) : (
             <Eye className="h-4 w-4 text-muted-foreground" />
           )}
-        </Button>
+        </button>
       </div>
     );
   }
