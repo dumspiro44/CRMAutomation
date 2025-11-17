@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Header from "@/components/header";
+import Footer from "@/components/footer";
 import { Users, Eye } from "lucide-react";
 import { startOfMonth, endOfMonth, format } from "date-fns";
 import type { User, WorkHours } from "@shared/schema";
@@ -28,9 +29,9 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
   const currentMonth = format(new Date(), "MMMM yyyy");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header user={user} onLogout={onLogout} />
-      <main className="max-w-7xl mx-auto p-6 space-y-8">
+      <main className="flex-1 max-w-7xl mx-auto p-6 space-y-8">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
@@ -110,6 +111,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
           </CardContent>
         </Card>
       </main>
+      <Footer />
     </div>
   );
 }

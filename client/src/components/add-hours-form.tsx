@@ -10,7 +10,7 @@ import { format } from "date-fns";
 
 const addHoursFormSchema = z.object({
   date: z.string(),
-  hours: z.coerce.number().min(0, "Hours must be positive").max(24, "Hours cannot exceed 24"),
+  hours: z.coerce.number().min(0, "Hours must be positive").max(12, "Hours cannot exceed 12"),
   comment: z.string().default(""),
 });
 
@@ -75,7 +75,7 @@ export default function AddHoursForm({ onSubmit, isPending }: AddHoursFormProps)
                     <Input 
                       type="number" 
                       min="0" 
-                      max="24" 
+                      max="12" 
                       step="0.5"
                       placeholder="Enter hours (e.g., 8)"
                       data-testid="input-hours"

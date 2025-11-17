@@ -21,9 +21,12 @@ export const workHours = pgTable("work_hours", {
 });
 
 // User schemas
-export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertUserSchema = createInsertSchema(users).omit({ id: true }).extend({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(1, "Password is required"),
+});
 export const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -31,9 +34,11 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
 // Work hours schemas
-export const insertWorkHoursSchema = createInsertSchema(workHours).omit({ id: true });
+export const insertWorkHoursSchema = createInsertSchema(workHours).omit({ id: true }).extend({
+  hours: z.coerce.number().min(0, "Hours must be positive").max(12, "Hours cannot exceed 12"),
+});
 export const updateWorkHoursSchema = z.object({
-  hours: z.number().min(0, "Hours must be positive").max(24, "Hours cannot exceed 24"),
+  hours: z.coerce.number().min(0, "Hours must be positive").max(12, "Hours cannot exceed 12"),
   comment: z.string().default(""),
 });
 
@@ -43,7 +48,7 @@ export type WorkHours = typeof workHours.$inferSelect;
 // Admin action schemas
 export const updateUsernameSchema = z.object({
   userId: z.string(),
-  newUsername: z.string().min(1, "Username is required"),
+  newUsername: z.string().min(3, "Username must be at least 3 characters"),
   adminPassword: z.string().min(1, "Admin password is required"),
 });
 

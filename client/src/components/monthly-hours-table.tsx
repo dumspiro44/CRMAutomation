@@ -54,8 +54,8 @@ export default function MonthlyHoursTable({
   const saveEdit = async (id: string) => {
     if (!onUpdateEntry) return;
     
-    const hours = parseInt(editHours);
-    if (isNaN(hours) || hours < 0 || hours > 24) {
+    const hours = parseFloat(editHours);
+    if (isNaN(hours) || hours < 0 || hours > 12) {
       return;
     }
 
@@ -128,7 +128,8 @@ export default function MonthlyHoursTable({
                       <Input
                         type="number"
                         min="0"
-                        max="24"
+                        max="12"
+                        step="0.5"
                         value={editHours}
                         onChange={(e) => setEditHours(e.target.value)}
                         className="h-8"

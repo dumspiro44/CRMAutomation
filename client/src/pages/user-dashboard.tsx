@@ -5,6 +5,7 @@ import { addMonths, startOfMonth } from "date-fns";
 import Header from "@/components/header";
 import MonthlyHoursTable from "@/components/monthly-hours-table";
 import AddHoursForm from "@/components/add-hours-form";
+import Footer from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import type { User, WorkHours } from "@shared/schema";
 
@@ -90,9 +91,9 @@ export default function UserDashboard({ user, onLogout }: UserDashboardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header user={user} onLogout={onLogout} />
-      <main className="max-w-7xl mx-auto p-6 space-y-8">
+      <main className="flex-1 max-w-7xl mx-auto p-6 space-y-8">
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold">Monthly Work Hours Report</h2>
           <p className="text-muted-foreground">
@@ -124,6 +125,7 @@ export default function UserDashboard({ user, onLogout }: UserDashboardProps) {
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

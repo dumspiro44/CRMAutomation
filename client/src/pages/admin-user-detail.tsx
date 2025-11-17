@@ -7,12 +7,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/password-input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Header from "@/components/header";
 import MonthlyHoursTable from "@/components/monthly-hours-table";
+import Footer from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { updateUsernameSchema, updateUserPasswordSchema } from "@shared/schema";
@@ -157,21 +159,22 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
 
   if (!targetUser) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Header user={user} onLogout={onLogout} />
-        <main className="max-w-7xl mx-auto p-6">
+        <main className="flex-1 max-w-7xl mx-auto p-6">
           <div className="text-center py-12 text-muted-foreground">
             Loading user details...
           </div>
         </main>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header user={user} onLogout={onLogout} />
-      <main className="max-w-7xl mx-auto p-6 space-y-8">
+      <main className="flex-1 max-w-7xl mx-auto p-6 space-y-8">
         <div>
           <Button
             variant="ghost"
@@ -231,8 +234,7 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
                         <FormItem>
                           <FormLabel>Your Admin Password</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="password" 
+                            <PasswordInput 
                               placeholder="Confirm with your password" 
                               data-testid="input-admin-password-username"
                               {...field} 
@@ -270,8 +272,7 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
                         <FormItem>
                           <FormLabel>New Password</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="password" 
+                            <PasswordInput 
                               placeholder="Enter new password" 
                               data-testid="input-new-password"
                               {...field} 
@@ -288,8 +289,7 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
                         <FormItem>
                           <FormLabel>Your Admin Password</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="password" 
+                            <PasswordInput 
                               placeholder="Confirm with your password" 
                               data-testid="input-admin-password-password"
                               {...field} 
@@ -331,6 +331,7 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
           </Card>
         </div>
       </main>
+      <Footer />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
@@ -342,8 +343,7 @@ export default function AdminUserDetail({ user, onLogout }: AdminUserDetailProps
           </AlertDialogHeader>
           <div className="my-4">
             <label className="text-sm font-medium">Confirm with your admin password:</label>
-            <Input
-              type="password"
+            <PasswordInput
               placeholder="Enter your admin password"
               value={deletePassword}
               onChange={(e) => setDeletePassword(e.target.value)}
