@@ -166,12 +166,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/admin/users", requireAuth, requireAdmin, async (req: Request, res: Response) => {
     try {
       const users = await storage.getAllUsers("admin");
+      const monthParam = req.query.month as string | undefined;
+      
+      // Use provided month or default to current month
+      let month: Date;
+      if (monthParam) {
+        month = new Date(monthParam);
+      } else {
+        month = new Date();
+      }
       
       // Calculate monthly hours for each user
-      const now = new Date();
       const usersWithStats = await Promise.all(
         users.map(async (user) => {
-          const hours = await storage.getWorkHoursByUserId(user.id, now);
+          const hours = await storage.getWorkHoursByUserId(user.id, month);
           const monthlyHours = hours.reduce((sum, entry) => sum + entry.hours, 0);
           return {
             ...user,

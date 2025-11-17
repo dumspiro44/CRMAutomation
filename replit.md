@@ -2,9 +2,14 @@
 
 ## Overview
 
-This is a work hours tracking CRM system designed for managing employee time entries and administrative oversight. The application provides role-based access with distinct interfaces for regular users (who track their own hours) and administrators (who can view and manage all users and their work hours).
+A comprehensive CRM work hours tracking system with distinct user and admin roles. Users track daily work hours with a monthly table view, inline editing, and month navigation. Admins view all users, access detailed user reports, and manage user credentials (username/password changes) with admin password confirmation.
 
-The system is built as a full-stack web application with a React frontend and Express backend, utilizing PostgreSQL for data persistence. Users can log in, track daily work hours with comments, view monthly summaries, and edit their entries. Administrators have additional capabilities to view all users, manage user accounts (edit usernames/passwords), and review aggregated work hours across the organization.
+Built as a full-stack web application with React frontend and Express backend, using in-memory storage for rapid prototyping. Features Material Design + Linear-inspired UI following design_guidelines.md specifications.
+
+**Default Admin Account**:
+- Username: `admin`
+- Password: `admin`
+- Created automatically on server startup
 
 ## User Preferences
 
@@ -53,18 +58,31 @@ Preferred communication style: Simple, everyday language.
 - Logout endpoint (`/api/auth/logout`)
 
 **Data Layer**: Storage abstraction pattern with `IStorage` interface
-- In-memory implementation (`MemStorage`) for development
-- PostgreSQL implementation implied by Drizzle configuration
-- Enables easy swapping between storage backends
+- **Current implementation**: In-memory storage (`MemStorage`) for rapid prototyping
+- Default admin user created automatically on startup
+- Data persists only during server runtime (resets on restart)
+- Designed for easy migration to PostgreSQL when needed
 
-**API Endpoints Structure**:
-- `/api/auth/*` - Authentication operations
-- `/api/hours` - User work hours CRUD (GET, POST, PATCH)
-- `/api/admin/users` - Admin user management
-- `/api/admin/users/:id` - Admin user detail and hours viewing
-- `/api/admin/users/:id/username` - Admin username updates
-- `/api/admin/users/:id/password` - Admin password resets
-- `/api/admin/users/:id/delete` - Admin user deletion
+**API Endpoints**:
+
+Authentication:
+- `POST /api/auth/register` - Register new user with { username, password } (role defaults to "user")
+- `POST /api/auth/login` - Login with { username, password }
+- `POST /api/auth/logout` - Logout and destroy session
+- `GET /api/auth/me` - Get current logged-in user
+
+User Work Hours:
+- `GET /api/hours?month=YYYY-MM-DD` - Get current user's work hours for specified month
+- `POST /api/hours` - Create work hour entry with { userId, date, hours, comment }
+- `PATCH /api/hours/:id` - Update work hour entry with { hours, comment }
+
+Admin User Management:
+- `GET /api/admin/users` - Get all non-admin users with monthly hours sum
+- `GET /api/admin/users/:id` - Get specific user details
+- `GET /api/admin/users/:id/hours?month=YYYY-MM-DD` - Get user's work hours for month
+- `PATCH /api/admin/users/username` - Update username with { userId, newUsername, adminPassword }
+- `PATCH /api/admin/users/password` - Update password with { userId, newPassword, adminPassword }
+- `DELETE /api/admin/users` - Delete user with { userId, adminPassword } in body
 
 **Logging**: Custom request/response logging middleware with duration tracking for API endpoints
 
@@ -74,18 +92,18 @@ Preferred communication style: Simple, everyday language.
 
 **Schema Design**:
 
-1. **Users Table**:
-   - `id`: UUID primary key (auto-generated)
-   - `username`: Unique text field
-   - `password`: Text field (stores hashed passwords)
-   - `role`: Enum ('user' | 'admin') with default 'user'
+1. **Users**:
+   - `id`: String UUID (auto-generated)
+   - `username`: Unique string
+   - `password`: **Plaintext string** (per requirements - admin must view/manage passwords)
+   - `role`: 'user' | 'admin' (default: 'user')
 
-2. **Work Hours Table**:
-   - `id`: UUID primary key (auto-generated)
-   - `userId`: Foreign key to users table with cascade delete
-   - `date`: Date field for the work day
-   - `hours`: Integer representing hours worked
-   - `comment`: Text field for notes (default empty string)
+2. **Work Hours**:
+   - `id`: String UUID (auto-generated)
+   - `userId`: Foreign key to users
+   - `date`: ISO date string (YYYY-MM-DD)
+   - `hours`: Number (hours worked)
+   - `comment`: String (notes/description)
 
 **Schema Validation**: Drizzle-Zod for runtime validation of insert/update operations
 
@@ -101,11 +119,11 @@ Preferred communication style: Simple, everyday language.
 - Admins can view all users and their work hours
 - Admins can modify any user's username, password, or delete accounts (requires admin password confirmation)
 
-**Security Considerations**:
-- Passwords should be hashed before storage (implementation detail not visible in provided code)
-- Session secrets configurable via environment variables
-- Secure cookies in production mode
-- CSRF protection through same-site cookies
+**Security Notes**:
+- **Plaintext passwords**: Stored as plaintext per requirements (admin dashboard displays user passwords)
+- Session secrets: Configurable via `SESSION_SECRET` environment variable
+- Admin operations: Require admin password confirmation for username/password changes and user deletion
+- Session-based auth: HTTP-only cookies with 24-hour lifetime
 
 ### Development Environment
 
@@ -155,11 +173,20 @@ Preferred communication style: Simple, everyday language.
 - **tailwindcss** & **postcss**: CSS framework and processing
 - **@replit/vite-plugin-***: Replit-specific development plugins for error overlays and debugging
 
-### Database Configuration
+## Recent Changes
 
-**Expected Environment Variables**:
-- `DATABASE_URL`: PostgreSQL connection string (required)
-- `SESSION_SECRET`: Secret key for session encryption (defaults to development value)
-- `NODE_ENV`: Environment mode ('development' | 'production')
+**November 17, 2025**:
+- Fixed critical integration bugs: JSON parsing in apiRequest calls and query parameter handling for monthly filtering
+- Implemented default admin user (username: "admin", password: "admin") initialized on server startup
+- All core functionality tested and passing: user flows, admin flows, inline editing, month navigation, and user management
+- Comprehensive end-to-end test coverage verifying registration, login, work hours tracking, inline editing, admin user management, and credential updates
 
-**Database Provider**: Configured for Neon serverless PostgreSQL but compatible with any PostgreSQL instance
+## Environment Configuration
+
+**Current Setup**: In-memory storage (no database required)
+
+**Environment Variables**:
+- `SESSION_SECRET`: Session encryption key (optional, has default)
+- `NODE_ENV`: 'development' or 'production'
+
+**Future Migration**: Schema designed for easy PostgreSQL migration using Drizzle ORM when persistence is needed
